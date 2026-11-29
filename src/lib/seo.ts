@@ -233,7 +233,8 @@ export const touristTripJsonLd = ({ lang, name, description, path, imageUrl, pri
         item: { '@type': 'Place', name: stop },
       })),
     },
-    ...(offers.length === 0 ? {} : { brand: organizationRef, offers }),
+    // Google's merchant listing report rejects a reference to the company node here: `brand` is written out as a typed `Brand`.
+    ...(offers.length === 0 ? {} : { brand: { '@type': 'Brand', name: site.name }, offers }),
   };
 };
 
