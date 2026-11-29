@@ -733,11 +733,20 @@ export async function toursForPost(
 /** `map-of-egypt` is the map post of a country: every guide about the country links to it. */
 const isMapSlug = (slug: string): boolean => slug.startsWith('map-of-');
 
+/** The list read as a circle that begins at `start`. */
+const rotate = <T>(list: readonly T[], start: number): T[] => {
+  const at = list.length > 0 ? start % list.length : 0;
+  return [...list.slice(at), ...list.slice(0, at)];
+};
+
 /** What a blog post page needs to know about its place among the posts. */
 export type BlogContext = {
   /** The countries the post is about, in the usual order. */
   countries: CountryId[];
-  /** The guides shown under it: the ones the editor chose, else other posts of its category, then posts about the same countries. */
+  /**
+   * The guides shown under it: the ones the editor chose, else the posts that follow it in its category (the last ones wrap round to
+   * the first, so every post of a category is shown under some other post), then posts about the same countries.
+   */
   guides: PageSummary[];
   /** The tours shown under it: the ones the editor chose, else tours that visit the places the post names, else a rotating pick of its country's tours. */
   tours: TourCardData[];
@@ -755,11 +764,18 @@ export async function blogContext(lang: Locale, path: string, limit = 3): Promis
   const chosen = (me?.relatedPaths ?? []).map((p) => byPath.get(p)).filter((p): p is PageSummary => Boolean(p) && p?.path !== path);
   const others = posts.filter((p) => p.path !== path);
   const folder = path.split('/').slice(0, 2).join('/');
+  // Taking the first posts in address order would put the same few under every post and leave the rest with no card anywhere.
+  const inFolder = posts.filter((p) => p.path.startsWith(`${folder}/`));
+  const place = inFolder.findIndex((p) => p.path === path);
+  const elsewhere = others.filter((p) => !p.path.startsWith(`${folder}/`));
+  const turn = Math.max(0, place) * limit;
+  const sharesAll = (p: PageSummary) => countries.length > 0 && countries.every((id) => p.countries?.includes(id));
+  const sharesSome = (p: PageSummary) => countries.some((id) => p.countries?.includes(id)) && !sharesAll(p);
   const automatic = [
-    ...others.filter((p) => p.path.startsWith(`${folder}/`)),
+    ...rotate(inFolder, place + 1).filter((p) => p.path !== path),
     // posts about all the same countries before posts that share only some of them
-    ...others.filter((p) => !p.path.startsWith(`${folder}/`) && countries.length > 0 && countries.every((id) => p.countries?.includes(id))),
-    ...others.filter((p) => !p.path.startsWith(`${folder}/`) && countries.some((id) => p.countries?.includes(id)) && !countries.every((id) => p.countries?.includes(id))),
+    ...rotate(elsewhere.filter(sharesAll), turn),
+    ...rotate(elsewhere.filter(sharesSome), turn),
   ];
   const isMap = isMapSlug(path.split('/')[2] ?? '');
   const maps = isMap
