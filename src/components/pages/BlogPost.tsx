@@ -26,6 +26,15 @@ const bannerPhoto: Record<string, ImageId> = {
 };
 
 /**
+ * Where the tour box goes inside the text: before the first main heading after the opening third of the sections, and never
+ * before the reader has had two of them. -1 when the post is too short to be interrupted (the tour cards under it are enough).
+ */
+function tourBoxIndex(sections: PageRecord['sections']): number {
+  const from = Math.max(2, Math.ceil(sections.length / 3));
+  return sections.findIndex((section, i) => i >= from && Boolean(section.heading) && section.level < 3);
+}
+
+/**
  * A blog post. The text and pictures of the old post are shown as they were (D12). Around them the page adds what a
  * reader and a search engine look for: who wrote it, when it was last checked, the short answer when the editor wrote
  * one, tours and further guides about the same country. Nothing is shown that the post does not have: no author means
@@ -53,6 +62,7 @@ export async function BlogPost({ page, crumbs }: { page: PageRecord; crumbs: Cru
   ]
     .filter(Boolean)
     .join(' · ');
+  const boxAt = tours.length > 0 && country ? tourBoxIndex(page.sections) : -1;
 
   return (
     <>
@@ -75,7 +85,32 @@ export async function BlogPost({ page, crumbs }: { page: PageRecord; crumbs: Cru
             </aside>
           )}
 
-          <PageSections sections={page.sections} skipLeadImage={!isMap} />
+          {boxAt === -1 ? (
+            <PageSections sections={page.sections} skipLeadImage={!isMap} />
+          ) : (
+            <>
+              <PageSections sections={page.sections.slice(0, boxAt)} skipLeadImage={!isMap} />
+              <aside
+                className="border-gold-500/40 bg-cream-50 my-10 rounded-lg border p-5"
+                data-track-placement="inline_box">
+                <p className="font-display text-navy-900 text-xl font-semibold">{format(t.toursIn, { country })}</p>
+                <ul className="mt-3 space-y-2">
+                  {tours.slice(0, 2).map((tour) => (
+                    <li key={tour.href}>
+                      <Link href={tour.href} className="text-navy-900 font-semibold underline underline-offset-4">
+                        {tour.title}
+                      </Link>
+                      {tour.duration && <span className="text-muted ml-2 text-sm">{tour.duration}</span>}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3">
+                  <TextLink href={toursHref}>{format(t.allToursIn, { country })}</TextLink>
+                </p>
+              </aside>
+              <PageSections sections={page.sections.slice(boxAt)} />
+            </>
+          )}
 
           {page.faqs.length > 0 && (
             <div className="mt-12">

@@ -31,7 +31,8 @@ function isBlogToTour(from: string, to: string, toursRoot: string): boolean {
 
 /**
  * Where on the page the link sits. A block that wants to be told apart carries `data-track-placement` (the blog post's text:
- * `body`, the tour cards under it: `related_tours`); otherwise it is the header (`nav`), the footer, or `other`.
+ * `body`, the tour box inside the text: `inline_box`, the tour cards under it: `related_tours`); otherwise it is the header
+ * (`nav`), the footer, or `other`.
  */
 function placementOf(link: Element): string {
   const marked = link.closest('[data-track-placement]')?.getAttribute('data-track-placement');
