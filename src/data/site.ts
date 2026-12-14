@@ -7,8 +7,8 @@ export const site = {
   founded: 1997,
   phone: '+90 (212) 458 65 65',
   phoneHref: 'tel:+902124586565',
-  whatsapp: '+90 (532) 493 51 98',
-  whatsappNumber: '905324935198',
+  whatsapp: '+90 (533) 466 19 68',
+  whatsappNumber: '905334661968',
   // The mailbox of the site (owner opens it at Hostinger); the Studio's site settings can override it.
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'service@eztravelturkey.com',
   address: {
