@@ -6,13 +6,13 @@ import { getDictionary } from '@/i18n/dictionaries';
 import { getLocale } from '@/i18n/server';
 import { format } from '@/i18n/template';
 import { combinationHref } from '@/i18n/public-paths';
-import { blogContext, type PageRecord } from '@/lib/data';
+import { blogContext, type PageRecord, type RelatedPick } from '@/lib/data';
 import { Accordion } from '../shared/Accordion';
 import type { Crumb } from '../shared/Breadcrumbs';
 import { TextLink } from '../shared/Button';
 import { PageBanner } from '../shared/PageBanner';
+import { PickCards } from '../shared/PickCards';
 import { SectionHeading } from '../shared/SectionHeading';
-import { TourCard } from '../tours/TourCard';
 import { BlogCard } from './BlogCard';
 import { PageSections } from './PageSections';
 
@@ -48,7 +48,9 @@ export async function BlogPost({ page, crumbs }: { page: PageRecord; crumbs: Cru
   // What the post is about comes from the countries ticked in the Studio (post, then category), not from the folder in its address: a
   // category about two countries, or a post moved between categories, keeps its tours and guides.
   const folder = page.path.split('/')[1] ?? '';
-  const { countries: countryIds, maps, tours, guides } = await blogContext(lang, page.path);
+  const { countries: countryIds, maps, tours, picks, guides } = await blogContext(lang, page.path);
+  // what the editor chose (tours and destination pages, in that order), else the automatic tours
+  const shown: RelatedPick[] = picks.length > 0 ? picks : tours.map((tour) => ({ type: 'tour', tour }));
   const country = countryIds.map((id) => countries[id as keyof typeof countries]?.name).filter(Boolean).join(t.countryJoin);
   const toursHref = countryIds.length === 1 ? `/destinations/${countryIds[0]}-tours` : combinationHref(lang, countryIds);
 
@@ -155,20 +157,14 @@ export async function BlogPost({ page, crumbs }: { page: PageRecord; crumbs: Cru
         </div>
       </article>
 
-      {tours.length > 0 && country && (
+      {shown.length > 0 && country && (
         <section className="section-y bg-cream-100/60" data-track-placement="related_tours">
           <div className="container-x">
             <SectionHeading
               title={format(t.toursIn, { country })}
               link={{ href: toursHref, label: format(t.allToursIn, { country }) }}
             />
-            <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {tours.map((tour) => (
-                <li key={tour.href}>
-                  <TourCard tour={tour} lang={lang} text={card} className="h-full" />
-                </li>
-              ))}
-            </ul>
+            <PickCards picks={shown} lang={lang} text={card} />
           </div>
         </section>
       )}

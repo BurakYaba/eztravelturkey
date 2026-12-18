@@ -12,6 +12,7 @@ import type {
   PageRecord,
   PageSection,
   PageSummary,
+  RelatedPick,
   TeamMember,
   TourCardData,
   TourRecord,
@@ -25,6 +26,7 @@ export type {
   PageRecord,
   PageSection,
   PageSummary,
+  RelatedPick,
   TeamMember,
   TourCardData,
   TourRecord,
@@ -303,6 +305,7 @@ type RawPageSummary = {
   noindex?: boolean | null;
   canonical?: string | null;
   image?: RawImage;
+  cardText?: string | null;
 };
 
 type RawSection = { level?: number; heading?: string; blocks?: RawBlock[] };
@@ -317,7 +320,7 @@ type RawPage = RawPageSummary & {
   faqs?: Faq[];
 };
 
-const summaryFields = `kind, path, title, metaTitle, metaDescription, noindex, "canonical": canonicalUrl, "image": mainImage{ ${img} }`;
+const summaryFields = `kind, path, title, metaTitle, metaDescription, noindex, "canonical": canonicalUrl, cardText, "image": mainImage{ ${img} }`;
 const pageFields = `${summaryFields}, lastUpdated, shortAnswer, heroText, "author": author->{ title, path, "image": mainImage{ ${img} } }, sections[]{ level, heading, blocks[]{ _type, text, ordered, items, "rows": rows[].cells, "image": image{ ${img} } } }, cards[]{ title, href, meta, price, "image": image{ ${img} } }, faqs[]{ q, a }`;
 
 const toSection = (s: RawSection): PageSection => ({
@@ -355,6 +358,7 @@ function toSummary(raw: RawPageSummary, lang: Locale, fallback: boolean): PageSu
     noindex: raw.noindex === true,
     canonical: raw.canonical || null,
     image: image(raw.image),
+    cardText: raw.cardText?.trim() || undefined,
   };
 }
 
@@ -515,10 +519,10 @@ export async function comboCards(lang: Locale): Promise<CardRecord[]> {
   const known = new Map(home.map((c) => [c.href, c]));
   const order = home.map((c) => c.href);
   return combos
-    .map(
-      (page): CardRecord =>
-        known.get(page.href) ?? { title: page.title, href: page.href, image: page.image, meta: [], price: '' },
-    )
+    .map((page): CardRecord => {
+      const base = known.get(page.href) ?? { title: page.title, href: page.href, image: page.image, meta: [], price: '' };
+      return page.cardText ? { ...base, text: page.cardText } : base;
+    })
     .sort((a, b) => {
       const ia = order.indexOf(a.href);
       const ib = order.indexOf(b.href);
@@ -679,10 +683,11 @@ async function tourPool(lang: Locale, ids: readonly CountryId[]): Promise<TourCa
 
 /**
  * The tours shown under a blog post.
- * 1. The ones the editor chose in the Studio ("İlgili turlar"), in that order, up to six.
- * 2. Otherwise tours that visit the places the post names: a tour scores one point for each city of its route that the post's title or
+ * The ones the editor chose in the Studio ("İlgili turlar ve sayfalar") are not decided here: `blogContext` shows them (`chosenPicks`)
+ * and asks for these automatic tours only when nothing was chosen.
+ * 1. Tours that visit the places the post names: a tour scores one point for each city of its route that the post's title or
  *    address names (Cappadocia, Athens, Petra ...), and among equal scores the more focused tour (a larger share of its route named) comes first.
- * 3. A post that names no place of any tour (weather, currency, a map) takes its turn in a round robin: the posts about the same countries,
+ * 2. A post that names no place of any tour (weather, currency, a map) takes its turn in a round robin: the posts about the same countries,
  *    in address order, get the tours of that country three at a time (post 1 tours 1-3, post 2 tours 4-6 ...), shifting by one tour each time
  *    the list wraps around, so neighbours do not repeat each other. That is variety, not relevance.
  */
@@ -690,17 +695,10 @@ export async function toursForPost(
   lang: Locale,
   post: { path: string; title: string; metaTitle?: string } | undefined,
   ids: readonly CountryId[],
-  chosenPaths: readonly string[] = [],
   /** The place of the post among the posts about the same countries (0 for the first), for the round robin. */
   turn = 0,
   limit = 3,
 ): Promise<TourCardData[]> {
-  if (chosenPaths.length > 0) {
-    const chosen = await listTours(lang, { paths: [...chosenPaths] });
-    if (chosen.length > 0) {
-      return chosen.slice(0, 6);
-    }
-  }
   const all = await tourPool(lang, ids);
   // for a post about two or more countries, the tours that visit exactly those countries (when there are enough of them) and not more
   const exact = ids.length > 1 ? all.filter((t) => t.countries.length === ids.length) : all;
@@ -733,6 +731,47 @@ export async function toursForPost(
 /** `map-of-egypt` is the map post of a country: every guide about the country links to it. */
 const isMapSlug = (slug: string): boolean => slug.startsWith('map-of-');
 
+/**
+ * The tours and destination pages an editor chose ("İlgili turlar ve sayfalar" under a blog post, "İlgili sayfalar ve turlar" under a
+ * destination page), in the order chosen, up to six. A chosen item that is unpublished or was deleted is left out.
+ */
+export async function chosenPicks(lang: Locale, paths: readonly string[]): Promise<RelatedPick[]> {
+  if (paths.length === 0) {
+    return [];
+  }
+  const src = await source(lang);
+  const [tours, rows] = await Promise.all([
+    listTours(lang, { paths: [...paths] }),
+    query<RawPageSummary[]>(`*[_type == "destinationPage" && language == $lang && path in $paths]{ ${summaryFields} }`, {
+      lang: src.lang,
+      paths: paths.map(trim),
+    }),
+  ]);
+  const found = new Map<string, RelatedPick>();
+  for (const tour of tours) {
+    found.set(tour.href, { type: 'tour', tour });
+  }
+  for (const row of rows) {
+    const page = toSummary(row, lang, src.fallback);
+    found.set(page.href, { type: 'page', page });
+  }
+  // in the order chosen; an item chosen twice is shown once
+  return [...new Set(paths.map((p) => hrefOf(trim(p))))]
+    .map((href) => found.get(href))
+    .filter((pick): pick is RelatedPick => Boolean(pick))
+    .slice(0, 6);
+}
+
+/** What the editor chose under a destination page, in order; empty when nothing was chosen. */
+export async function destinationPicks(lang: Locale, path: string): Promise<RelatedPick[]> {
+  const src = await source(lang);
+  const paths = await query<(string | null)[] | null>(
+    `*[_type == "destinationPage" && language == $lang && path == $path][0].related[]->path`,
+    { lang: src.lang, path: trim(path) },
+  );
+  return chosenPicks(lang, (paths ?? []).filter((p): p is string => Boolean(p)));
+}
+
 /** What a blog post page needs to know about its place among the posts. */
 export type BlogContext = {
   /** The countries the post is about, in the usual order. */
@@ -741,6 +780,8 @@ export type BlogContext = {
   guides: PageSummary[];
   /** The tours shown under it: the ones the editor chose, else tours that visit the places the post names, else a rotating pick of its country's tours. */
   tours: TourCardData[];
+  /** What the editor chose under it, tours and destination pages in the order chosen; empty when nothing was chosen (the automatic `tours` are shown then). */
+  picks: RelatedPick[];
   /** The map post of each country the post is about (not for a map post itself): every guide links to the maps of its countries. */
   maps: PageSummary[];
 };
@@ -765,10 +806,15 @@ export async function blogContext(lang: Locale, path: string, limit = 3): Promis
   const maps = isMap
     ? []
     : countries.flatMap((id) => posts.filter((p) => p.path.startsWith(`blog/${id}/`) && isMapSlug(p.path.split('/')[2] ?? '')).slice(0, 1));
+  const picks = await chosenPicks(lang, me?.relatedTourPaths ?? []);
   return {
     countries,
     maps,
-    tours: await toursForPost(lang, me, countries, me?.relatedTourPaths ?? [], Math.max(0, sameCountries.findIndex((p) => p.path === path))),
+    picks,
+    tours:
+      picks.length > 0
+        ? picks.flatMap((pick) => (pick.type === 'tour' ? [pick.tour] : []))
+        : await toursForPost(lang, me, countries, Math.max(0, sameCountries.findIndex((p) => p.path === path))),
     guides: (chosen.length > 0 ? chosen : [...new Map(automatic.map((p) => [p.path, p])).values()]).slice(0, chosen.length > 0 ? 6 : limit),
   };
 }

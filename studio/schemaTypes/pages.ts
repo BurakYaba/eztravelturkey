@@ -1,6 +1,7 @@
 import { defineField, defineType, type ValidationContext } from 'sanity';
 import { autoPathInput } from '../components/AutoPathInput';
 import { infoNote } from '../components/InfoNote';
+import { lengthHint } from '../components/LengthHint';
 import {
   faqsField,
   languageField,
@@ -113,7 +114,43 @@ function pageType(
   });
 }
 
-export const destinationPage = pageType('destinationPage', 'Destinasyon sayfası', 'country', kinds.destinationPage, [], {
+/** Other destination pages and tours an editor chooses to show under a destination page, in the order chosen. */
+const relatedPagesField = defineField({
+  name: 'related',
+  title: 'İlgili sayfalar ve turlar (isteğe bağlı)',
+  type: 'array',
+  description:
+    'Bu sayfanın altında "您可能也喜歡" başlığıyla kart olarak gösterilecek destinasyon sayfaları ve turlar (en fazla 6, seçtiğiniz sırayla). Boş bırakırsanız bu bölüm görünmez. Seçilen öğenin yayında olması gerekir; yayından kaldırılanlar sitede gösterilmez.',
+  of: [
+    {
+      type: 'reference',
+      to: [{ type: 'destinationPage' }, { type: 'tour' }],
+      weak: true,
+      options: {
+        // the pages and tours of the same language, and not this page itself
+        filter: ({ document }: { document: { language?: string; _id?: string } }) => ({
+          filter: 'language == $language && !(_id in [$id, "drafts." + $id])',
+          params: { language: document?.language ?? 'zh', id: (document?._id ?? '').replace(/^drafts\./, '') },
+        }),
+      },
+    },
+  ],
+  validation: (rule) => [rule.max(6).warning('En fazla 6 öğe gösterilir.'), rule.unique()],
+});
+
+/** One short line under the title of this page's card, like the route line of a tour card. */
+const cardTextField = defineField({
+  name: 'cardText',
+  title: 'Kart açıklaması (isteğe bağlı)',
+  type: 'text',
+  rows: 2,
+  description:
+    'Sitede: bu sayfanın kartında başlığın altında görünen kısa satır (ana sayfadaki ve Destinasyonlar sayfasındaki kombinasyon kartları, kombinasyon sayfalarındaki "diğer kombinasyonlar" ve bir blog yazısı ya da destinasyon sayfasında "İlgili turlar ve sayfalar"dan seçilen kartlar). Boş bırakırsanız kartta yalnızca başlık görünür. Tek satır yazın (kartta en fazla iki satıra sığar, yaklaşık 12-40 karakter), şehirleri ve rotayı söyleyin, örneğin "雅典、聖托里尼、伊斯坦堡、卡帕多奇亞". Arama sonucu açıklamasından bağımsızdır, onu değiştirmez. Aynı cümleyi başka sayfalarda kullanmayın, fiyat gibi eskiyebilecek rakam yazmayın.',
+  components: { input: lengthHint(12, 40) },
+  validation: (rule) => rule.max(60).warning('Kart açıklaması yaklaşık 40 karakteri aşarsa kartta üç satıra çıkar.'),
+});
+
+export const destinationPage = pageType('destinationPage', 'Destinasyon sayfası', 'country', kinds.destinationPage, [cardTextField, relatedPagesField], {
   path: { ...pathField, components: { input: autoPathInput('destinationPage') } },
 });
 /** Posts created before this day were moved from the old site and may stay without an author. */
@@ -230,14 +267,14 @@ const blogFields = [
   }),
   defineField({
     name: 'relatedTours',
-    title: 'İlgili turlar (isteğe bağlı)',
+    title: 'İlgili turlar ve sayfalar (isteğe bağlı)',
     type: 'array',
     description:
-      'Boş bırakırsanız sitede yazının konusuna uygun turlar otomatik gösterilir (yazının başlığında geçen şehirleri gezen turlar; konusu belli bir şehir olmayan yazılarda ülkenin turları). Belirli turları göstermek isterseniz buradan seçin (en fazla 6, sırayla gösterilir). Sitede: yazının altındaki tur kartları.',
+      'Boş bırakırsanız sitede yazının konusuna uygun turlar otomatik gösterilir (yazının başlığında geçen şehirleri gezen turlar; konusu belli bir şehir olmayan yazılarda ülkenin turları). Belirli turları ya da destinasyon sayfalarını (örneğin "土耳其旅遊" veya "土耳其希臘雙國旅遊行程") göstermek isterseniz buradan seçin (en fazla 6, seçtiğiniz sırayla gösterilir). Bir şey seçerseniz otomatik turlar gösterilmez, yalnızca seçtikleriniz görünür. Sitede: yazının altındaki tur kartları.',
     of: [
       {
         type: 'reference',
-        to: [{ type: 'tour' }],
+        to: [{ type: 'tour' }, { type: 'destinationPage' }],
         weak: true,
         options: {
           filter: ({ document }: { document: { language?: string } }) => ({
@@ -247,7 +284,7 @@ const blogFields = [
         },
       },
     ],
-    validation: (rule) => [rule.max(6).warning('En fazla 6 tur gösterilir.'), rule.unique()],
+    validation: (rule) => [rule.max(6).warning('En fazla 6 öğe gösterilir.'), rule.unique()],
   }),
   defineField({
     name: 'oldUrls',

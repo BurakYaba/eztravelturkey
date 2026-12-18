@@ -81,11 +81,26 @@ export const tour = defineType({
     { ...pathField, group: 'overview', fieldset: 'address', components: { input: autoPathInput('tour') } },
     defineField({
       name: 'related',
-      title: 'İlgili turlar',
+      title: 'İlgili turlar ve sayfalar',
       type: 'array',
-      description: 'Sitede: sayfanın altındaki "Related Tours" bölümü.',
+      description:
+        'Sitede: sayfanın altındaki "您可能也喜歡" bölümü (başlık ve bağlantı olarak, seçtiğiniz sırayla). Başka bir tur ya da bir destinasyon sayfası (örneğin "土耳其希臘雙國旅遊行程" veya "土耳其旅遊") seçebilirsiniz.',
       group: 'settings',
-      of: [{ type: 'reference', to: [{ type: 'tour' }], weak: true }],
+      of: [
+        {
+          type: 'reference',
+          to: [{ type: 'tour' }, { type: 'destinationPage' }],
+          weak: true,
+          options: {
+            // the tours and pages of the same language, and not this tour itself
+            filter: ({ document }: { document: { language?: string; _id?: string } }) => ({
+              filter: 'language == $language && !(_id in [$id, "drafts." + $id])',
+              params: { language: document?.language ?? 'zh', id: (document?._id ?? '').replace(/^drafts\./, '') },
+            }),
+          },
+        },
+      ],
+      validation: (rule) => rule.unique(),
     }),
 
     defineField({
