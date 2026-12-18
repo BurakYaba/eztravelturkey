@@ -3,7 +3,7 @@ import { Link } from '@/i18n/link';
 import { format, getDictionary } from '@/i18n/dictionaries';
 import { formatPrice } from '@/i18n/format';
 import { getLocale } from '@/i18n/server';
-import { availableCountries, blogsAbout, comboCards, countriesIn, toursOfCategory } from '@/lib/data';
+import { availableCountries, blogsAbout, comboCards, countriesIn, destinationPicks, toursOfCategory } from '@/lib/data';
 import type { PageRecord, PageSummary, TourCardData } from '@/lib/data/types';
 import { Accordion } from '../shared/Accordion';
 import { browserText } from '../tours/browser-text';
@@ -12,6 +12,7 @@ import { ComboCard } from '../shared/ComboCard';
 import { MultiCountryCta } from '../shared/MultiCountryCta';
 import { PageBanner } from '../shared/PageBanner';
 import { Picture } from '../shared/Picture';
+import { PickCards } from '../shared/PickCards';
 import { QuoteBand } from '../shared/QuoteBand';
 import { SectionHeading } from '../shared/SectionHeading';
 import { TourCard } from '../tours/TourCard';
@@ -66,6 +67,8 @@ export async function DestinationPage({ page, tours, categories = [], crumbs, cr
   // A combination page points to the other combination pages (Turkey and Greece, the multi-country page), as the old site's menu did.
   const otherCombos = page.kind === 'combo' ? (await comboCards(lang)).filter((c) => c.href !== page.href) : [];
   const guides = await blogsAbout(lang, folder, 3);
+  // the tours and destination pages the editor chose under this page ("İlgili sayfalar ve turlar"); nothing is shown when none were chosen
+  const picks = await destinationPicks(lang, page.path);
   const guideCountry = ids.length === 1 ? getDictionary(lang).countries[ids[0] as 'turkey']?.name : undefined;
   return (
     <>
@@ -152,6 +155,15 @@ export async function DestinationPage({ page, tours, categories = [], crumbs, cr
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+      )}
+
+      {picks.length > 0 && (
+        <section className="section-y pt-0">
+          <div className="container-x">
+            <SectionHeading title={t.related} />
+            <PickCards picks={picks} lang={lang} text={card} />
           </div>
         </section>
       )}

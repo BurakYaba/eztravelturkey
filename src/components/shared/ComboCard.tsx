@@ -42,6 +42,7 @@ export async function ComboCard({
             {combo.title}
           </Link>
         </h3>
+        {combo.text && <p className="text-muted mt-2 mb-4 text-sm">{combo.text}</p>}
         {combo.meta[0] && (
           <p className="text-ink mt-2 flex items-center gap-1.5 text-sm">
             <Clock size={17} className="text-gold-600" aria-hidden />

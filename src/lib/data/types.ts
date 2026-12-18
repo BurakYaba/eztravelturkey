@@ -103,10 +103,15 @@ export type PageBlock =
 
 export type PageSection = { level: number; heading: string; blocks: PageBlock[] };
 
+/** One of the tours or destination pages an editor chose under a blog post or a destination page ("İlgili turlar ve sayfalar"), in the order chosen. */
+export type RelatedPick = { type: 'tour'; tour: TourCardData } | { type: 'page'; page: PageSummary };
+
 export type CardRecord = {
   title: string;
   href: string;
   image: ImageRef | null;
+  /** A short line under the title, written by the editor on the destination page ("Kart açıklaması"). */
+  text?: string;
   /** Short facts printed on the old card, such as "07 Nights / 08 Days". */
   meta: string[];
   price: string;
@@ -124,6 +129,8 @@ export type PageSummary = Common & {
   canonical: string | null;
   /** Main picture (blog posts and listings use it as the card image). */
   image: ImageRef | null;
+  /** Destination pages only: the short line the editor wrote for the card of the page ("Kart açıklaması"). Undefined when there is none. */
+  cardText?: string;
   /**
    * Blog posts only: the countries the post is about. The ones ticked on the post, else the ones ticked on its category, else what the
    * category folder names. Tours, guides and cards about "the same country" are chosen from this, never from the address.
