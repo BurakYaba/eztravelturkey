@@ -31,6 +31,11 @@ export function oldBlogRedirect(pathname: string): string | null {
     return null;
   }
   const rest = parts.slice(1).map((p) => p.trim().toLowerCase());
+  // Some sites link a post as `/blog/zh/<post>/` (the language folder inside the blog path, e.g. a Pixnet blog linking to a
+  // Troy post). Treat the `zh` as absent so the rest resolves like `/blog/<post>/`.
+  if (rest[0] === 'zh') {
+    rest.shift();
+  }
   const { posts, categories } = redirects as { posts: Record<string, string>; categories: Record<string, string> };
   if (rest.length <= 2 && siteCategories.has(rest[0] ?? '')) {
     return `/zh/blog/${rest.map(encodeURIComponent).join('/')}/`;
