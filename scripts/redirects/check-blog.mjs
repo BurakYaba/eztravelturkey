@@ -48,6 +48,17 @@ for (const [from, wanted] of [
   ['/blog/turkey/', '/zh/blog/turkey/'],
   ['/blog/turkey-greece/', '/zh/blog/turkey-greece/'],
   ['/blog/egypt/%E9%87%91%E5%AD%97%E5%A1%94-pyramids/', '/zh/blog/egypt/金字塔-pyramids/'],
+  // a post that was removed in 2026-11 but still has external links (tyaward.com.tw, uptogo.com.tw) goes to the closest live post
+  [
+    '/blog/%E4%B8%8D%E8%83%BD%E5%B8%B6%E4%BB%80%E9%BA%BC%E9%80%B2%E5%85%A5%E5%9F%83%E5%8F%8A%EF%BC%9F%E9%81%95%E7%A6%81%E7%89%A9%E5%93%81%E5%92%8C%E9%99%90%E5%88%B6%E7%89%A9%E5%93%81/',
+    '/zh/blog/egypt/埃及實用旅遊資訊-egypt-travel-tips/',
+  ],
+  // an external link with the language folder inside the blog path
+  [
+    '/blog/zh/%E7%89%B9%E6%B4%9B%E4%BC%8A-troy-%E4%B8%96%E7%95%8C%E6%96%87%E5%8C%96%E9%81%BA%E7%94%A2unesco/',
+    '/zh/blog/turkey/特洛伊-troy-世界文化遺產unesco/',
+  ],
+  ['/blog/zh/', '/zh/blog/'],
 ]) {
   const response = await fetch(base + from, { redirect: 'manual' });
   const to = decodeURIComponent(new URL(response.headers.get('location') ?? '/', base).pathname);
