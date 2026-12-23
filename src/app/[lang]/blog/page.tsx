@@ -97,7 +97,7 @@ export default async function BlogHub({ params }: Props) {
       {page.sections.length > 0 && (
         <section className="section-y bg-cream-100/50">
           <div className="container-x max-w-3xl">
-            <PageSections sections={page.sections} />
+            <PageSections sections={page.sections} title={page.title} />
           </div>
         </section>
       )}

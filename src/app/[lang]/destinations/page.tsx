@@ -99,7 +99,7 @@ export default async function DestinationsPage() {
       {guide.length > 0 && (
         <section className="section-y">
           <div className="container-x max-w-3xl">
-            <PageSections sections={guide} />
+            <PageSections sections={guide} title={doc?.title ?? t.bannerTitle} />
           </div>
         </section>
       )}

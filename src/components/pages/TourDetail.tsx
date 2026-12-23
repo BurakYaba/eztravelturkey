@@ -329,6 +329,7 @@ export async function TourDetail({ tour, crumbs }: { tour: TourRecord; crumbs: C
                     style={{ aspectRatio: `${tour.routeMap.image.width} / ${tour.routeMap.image.height}` }}>
                     <Picture
                       image={tour.routeMap.image}
+                      fallbackAlt={tour.title}
                       sizes="(min-width: 1024px) 48rem, 100vw"
                       className="object-contain"
                     />

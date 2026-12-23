@@ -29,7 +29,7 @@ export async function ComboCard({
         {combo.image && (
           <Picture
             image={combo.image}
-            alt=""
+            fallbackAlt={combo.title}
             sizes={sizes}
             quality={quality}
             className="transition duration-500 group-hover:scale-105"

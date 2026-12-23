@@ -2,6 +2,49 @@ import { defineField, defineType } from 'sanity';
 import { languageField } from './fields';
 
 /**
+ * The photos built into the site (not the ones editors upload to tours and pages): their id in the code and what they show. The id is what
+ * `src/data/images.ts` calls the photo; the site has a built-in alt text for each, and the list below lets an editor replace it.
+ */
+const builtInPhotos: { value: string; title: string }[] = [
+  { value: 'hero-istanbul', title: 'Ana sayfa üst fotoğrafı: İstanbul ve Boğaz (gün batımı)' },
+  { value: 'multi-country', title: 'Çok ülkeli turlar kolajı (İstanbul, Mikonos, Giza, Petra)' },
+  { value: 'istanbul-skyline', title: 'İstanbul: alacakaranlıkta siluet ve camiler' },
+  { value: 'istanbul-bosphorus', title: 'İstanbul: Boğaz\'da vapur' },
+  { value: 'hagia-sophia', title: 'İstanbul: Ayasofya' },
+  { value: 'istanbul-bazaar', title: 'İstanbul: Kapalıçarşı\'da renkli lambalar' },
+  { value: 'cappadocia-balloons', title: 'Kapadokya: gün doğumunda balonlar' },
+  { value: 'cappadocia-valley', title: 'Kapadokya: kayalık vadi ("Neden biz" bölümü)' },
+  { value: 'pamukkale', title: 'Pamukkale: travertenler' },
+  { value: 'ephesus', title: 'Efes: Celsus Kütüphanesi' },
+  { value: 'turkish-tea', title: 'Türk çayı ve sofra' },
+  { value: 'santorini-domes', title: 'Santorini: mavi kubbeli kilise (Yunanistan kartı)' },
+  { value: 'santorini-sunset', title: 'Santorini: Fira\'da gün batımı (sayfa altı)' },
+  { value: 'mykonos', title: 'Mikonos: yel değirmenleri' },
+  { value: 'athens-acropolis', title: 'Atina: Akropolis ve Partenon sütunları' },
+  { value: 'greek-island-boat', title: 'Yunanistan: yelkenliler' },
+  { value: 'naxos', title: 'Naxos: Portara kapısı' },
+  { value: 'greek-food', title: 'Yunanistan: Kos\'ta taverna' },
+  { value: 'giza-pyramids', title: 'Giza: piramitler ve develer (Mısır kartı)' },
+  { value: 'sphinx', title: 'Giza: Sfenks' },
+  { value: 'nile-cruise', title: 'Nil: yelkenli' },
+  { value: 'karnak', title: 'Luksor: Karnak Tapınağı' },
+  { value: 'abu-simbel', title: 'Abu Simbel Tapınağı' },
+  { value: 'petra-treasury', title: 'Petra: Hazine (Al-Khazneh) (Ürdün kartı)' },
+  { value: 'petra-siq', title: 'Petra: Siq kanyonu' },
+  { value: 'wadi-rum', title: 'Wadi Rum çölü' },
+  { value: 'dead-sea', title: 'Ölü Deniz' },
+  { value: 'jerash', title: 'Cerash: Roma kalıntıları' },
+  { value: 'marrakech-souk', title: 'Marakeş: çarşı' },
+  { value: 'marrakech-koutoubia', title: 'Marakeş: Kütübiyye Camii' },
+  { value: 'chefchaouen', title: 'Şafşavan: mavi sokaklar' },
+  { value: 'sahara-camels', title: 'Sahra: develer' },
+  { value: 'travelers-couple', title: 'Antik kalıntıları gezen kadın' },
+  { value: 'small-group-tour', title: 'Küçük grup turu (Yolculuk biçimleri bölümü)' },
+  { value: 'travel-planning', title: 'Gezi planlama (harita ve kamera)' },
+  { value: 'greek-ruins-columns', title: 'Atina: Partenon, gün batımı (Özel turlar kutusu)' },
+];
+
+/**
  * Contact details, social accounts and the trust numbers of a language. One document per language: what a language leaves empty is
  * taken from the English one, and what English leaves empty from the site's built-in values, so only what differs has to be written.
  */
@@ -14,6 +57,7 @@ export const siteSettings = defineType({
     { name: 'address', title: 'Adres', options: { collapsible: true, collapsed: false } },
     { name: 'social', title: 'Sosyal medya ve diğer bağlantılar', options: { collapsible: true, collapsed: false } },
     { name: 'trust', title: 'Güven rakamları', options: { collapsible: true, collapsed: false } },
+    { name: 'photos', title: 'Sabit fotoğrafların alt metni', options: { collapsible: true, collapsed: true } },
   ],
   fields: [
     { ...languageField, description: 'Bu ayarların geçerli olduğu dil. Boş bıraktığınız alan İngilizce ayarlardan alınır.' },
@@ -90,6 +134,57 @@ export const siteSettings = defineType({
     defineField({ name: 'reviewCount', title: 'Yorum sayısı', type: 'number', fieldset: 'trust', validation: (rule) => rule.integer().min(0) }),
     defineField({ name: 'travelers', title: 'Yolcu sayısı', type: 'string', fieldset: 'trust', description: 'Örneğin 35,000+.' }),
     defineField({ name: 'tours', title: 'Düzenlenen tur sayısı', type: 'string', fieldset: 'trust', description: 'Örneğin 2,500+.' }),
+    defineField({
+      name: 'photoAlts',
+      title: 'Sabit fotoğrafların alt metni',
+      type: 'array',
+      fieldset: 'photos',
+      description:
+        'Sitenin kendi fotoğrafları (ana sayfanın üst fotoğrafı, ülke kartları, bölüm fotoğrafları, sayfa başlıklarındaki görseller) için görsel açıklaması. Tur, blog ve sayfa görselleri burada değil, kendi belgelerinde düzenlenir. Her fotoğrafın sitede hazır bir Çince açıklaması vardır; yalnızca değiştirmek istediğinizi ekleyin. Bir fotoğrafı listeden çıkarırsanız hazır açıklamaya dönülür. Açıklamayı Geleneksel Çince ve tek cümleyle (yaklaşık 15-40 karakter) yazın: görselde ne olduğunu ve neresi olduğunu söyleyin.',
+      of: [
+        defineField({
+          name: 'photoAlt',
+          title: 'Fotoğraf açıklaması',
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'photo',
+              title: 'Fotoğraf',
+              type: 'string',
+              options: { list: builtInPhotos },
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: 'alt',
+              title: 'Alternatif metin (görsel açıklaması)',
+              type: 'string',
+              description: 'Görselde ne olduğunu yazın, örneğin "希臘聖托里尼島的藍頂教堂與愛琴海".',
+              validation: (rule) => rule.required().max(125).warning('Açıklamayı yaklaşık 125 karakterin altında tutun.'),
+            }),
+          ],
+          preview: {
+            select: { photo: 'photo', alt: 'alt' },
+            prepare: ({ photo, alt }: { photo?: string; alt?: string }) => ({
+              title: alt || '(boş)',
+              subtitle: builtInPhotos.find((p) => p.value === photo)?.title ?? photo,
+            }),
+          },
+        }),
+      ],
+      validation: (rule) =>
+        rule.custom((items: { photo?: string }[] | undefined) => {
+          const seen = new Set<string>();
+          for (const item of items ?? []) {
+            if (item.photo && seen.has(item.photo)) {
+              return 'Aynı fotoğraf iki kez eklenmiş. Her fotoğraf için tek satır yeterli.';
+            }
+            if (item.photo) {
+              seen.add(item.photo);
+            }
+          }
+          return true;
+        }),
+    }),
   ],
   preview: { select: { title: 'language' }, prepare: ({ title }) => ({ title: `Site ayarları: ${title === 'zh' ? '繁體中文' : title}` }) },
 });

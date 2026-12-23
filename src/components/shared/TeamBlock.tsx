@@ -28,7 +28,7 @@ export async function TeamBlock({ className }: { className?: string }) {
               className="border-cream-200 shadow-card flex gap-5 rounded-lg border bg-white p-4 sm:p-5">
               {person.photo && (
                 <div className="bg-cream-100 relative aspect-4/5 w-28 shrink-0 self-start overflow-hidden rounded-lg sm:w-32">
-                  <Picture image={person.photo} sizes="128px" quality={85} />
+                  <Picture image={person.photo} fallbackAlt={person.name} sizes="128px" quality={85} />
                 </div>
               )}
               <div className="min-w-0 self-center">

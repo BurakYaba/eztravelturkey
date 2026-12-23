@@ -44,7 +44,7 @@ export default async function AboutPage() {
       {own.length > 0 && (
         <section className="section-y">
           <div className="container-x max-w-3xl">
-            <PageSections sections={own} />
+            <PageSections sections={own} title={doc?.title ?? ui.pages.about.bannerTitle} />
           </div>
         </section>
       )}

@@ -35,7 +35,7 @@ export function TourCard({
         {tour.image && (
           <Picture
             image={tour.image}
-            alt=""
+            fallbackAlt={tour.title}
             sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
             priority={priority}
             className="transition duration-500 group-hover:scale-105"

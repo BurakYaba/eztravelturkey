@@ -23,7 +23,7 @@ export function PageBanner({ title, description, image = 'hero-istanbul', pictur
     <section className="border-cream-200 bg-cream-50 relative isolate overflow-hidden border-b">
       <div className="absolute inset-y-0 right-0 -z-10 w-full lg:w-[68%]">
         {picture ? (
-          <Picture image={picture} sizes="(min-width: 1024px) 68vw, 100vw" priority className="object-center" />
+          <Picture image={picture} fallbackAlt={title} sizes="(min-width: 1024px) 68vw, 100vw" priority className="object-center" />
         ) : (
           <Photo id={image} sizes="(min-width: 1024px) 68vw, 100vw" priority className="object-center" />
         )}

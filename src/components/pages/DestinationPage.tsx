@@ -100,7 +100,7 @@ export async function DestinationPage({ page, tours, categories = [], crumbs, cr
                     href={c.href}
                     className="group border-cream-200 shadow-card hover:shadow-lift flex h-full gap-4 overflow-hidden rounded-lg border bg-white p-3 transition hover:-translate-y-0.5">
                     <span className="bg-cream-100 relative block aspect-square w-24 shrink-0 overflow-hidden rounded-md">
-                      {c.image && <Picture image={c.image} sizes="96px" />}
+                      {c.image && <Picture image={c.image} fallbackAlt={c.title} sizes="96px" />}
                     </span>
                     <span className="self-center">
                       <span className="text-navy-900 block font-semibold">{c.title}</span>

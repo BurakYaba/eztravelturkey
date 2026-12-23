@@ -227,6 +227,7 @@ export async function HubPreview() {
             {lead.image && (
               <Picture
                 image={lead.image}
+                fallbackAlt={lead.title}
                 sizes="(min-width: 1024px) 60vw, 100vw"
                 className="transition duration-700 group-hover:scale-105"
               />
