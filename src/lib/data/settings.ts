@@ -115,6 +115,25 @@ export async function getSiteSettings(lang: Locale): Promise<SiteSettings> {
 
 export { whatsappUrl } from './settings-url';
 
+/**
+ * The alt texts the Studio gives to the photos built into the site ("Site ayarları" > "Sabit fotoğrafların alt metni"), by photo id.
+ * A photo that is not in the list keeps the text written in `src/data/image-credits.json` (and `images.ts`).
+ */
+export async function getPhotoAlts(lang: Locale): Promise<Record<string, string>> {
+  const rows = await query<{ photo?: string | null; alt?: string | null }[] | null>(
+    '*[_type == "siteSettings" && language == $lang][0].photoAlts[]{ photo, alt }',
+    { lang },
+  );
+  const alts: Record<string, string> = {};
+  for (const row of rows ?? []) {
+    const alt = row.alt?.replace(/\s+/g, ' ').trim();
+    if (row.photo && alt) {
+      alts[row.photo] = alt;
+    }
+  }
+  return alts;
+}
+
 export type TourTexts = {
   payment: { label: string; value: string; text: string }[];
   rules: { kind: 'passport' | 'insurance'; title: string; text: string }[];

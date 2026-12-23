@@ -35,7 +35,7 @@ export default async function ContactPage() {
       />
       <section className="section-y">
         <div className="container-x grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-14">
-          <div>{details.length > 0 && <PageSections sections={details} />}</div>
+          <div>{details.length > 0 && <PageSections sections={details} title={doc?.title ?? ui.pages.contact.title} />}</div>
           <div>
             <h2 className="h-section">{ui.pages.contact.formTitle}</h2>
             <p className="text-muted mt-2 mb-5">{ui.pages.contact.formText}</p>

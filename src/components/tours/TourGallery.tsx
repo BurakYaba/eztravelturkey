@@ -111,7 +111,7 @@ export function TourGallery({ images, title, text, photoLabel }: Props) {
                 )}>
                 <Picture
                   image={photo}
-                  alt=""
+                  fallbackAlt={alt(i)}
                   sizes={feature ? '(min-width: 1024px) 32rem, 100vw' : '(min-width: 1024px) 16rem, 50vw'}
                   className="motion-safe:transition motion-safe:duration-500 motion-safe:group-hover:scale-105"
                 />
@@ -164,7 +164,7 @@ export function TourGallery({ images, title, text, photoLabel }: Props) {
                 }}>
                 <Picture
                   image={image}
-                  alt={alt(current)}
+                  fallbackAlt={alt(current)}
                   sizes="(min-width: 1024px) 60rem, 100vw"
                   quality={85}
                   priority
@@ -199,7 +199,7 @@ export function TourGallery({ images, title, text, photoLabel }: Props) {
                       'focus-visible:ring-gold-500 relative block h-14 w-20 overflow-hidden rounded-md ring-2 transition focus-visible:outline-none md:h-16 md:w-24',
                       i === current ? 'ring-gold-500' : 'opacity-60 ring-transparent hover:opacity-100',
                     )}>
-                    <Picture image={photo} alt="" sizes="6rem" quality={60} />
+                    <Picture image={photo} fallbackAlt={alt(i)} sizes="6rem" quality={60} />
                   </button>
                 </li>
               ))}

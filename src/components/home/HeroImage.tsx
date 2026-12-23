@@ -1,5 +1,7 @@
 import { preload } from 'react-dom';
 import { img } from '@/data/images';
+import { getLocale } from '@/i18n/server';
+import { getPhotoAlts } from '@/lib/data/settings';
 
 // The hero is pre-encoded: static WebP files in public/images/hero (made from public/images/hero-istanbul.png, the name carries a hash of
 // the content so the files can be cached for a year). The image optimizer would encode it on its first request after every deploy and
@@ -18,7 +20,7 @@ const desktopMedia = '(min-width: 768px)';
  * to the head with the highest priority (React does not add one for the `img` of a `picture`; a `link` written in the JSX would
  * land in the body, where it does nothing).
  */
-export function HeroImage() {
+export async function HeroImage() {
   // `media` and `type` are valid on a preload link; React's type for the options does not list them.
   preload(phone, { as: 'image', fetchPriority: 'high', media: phoneMedia, type: 'image/webp' } as Parameters<
     typeof preload
@@ -31,6 +33,8 @@ export function HeroImage() {
     media: desktopMedia,
     type: 'image/webp',
   } as Parameters<typeof preload>[1]);
+  // After the preloads, which have to be asked for while the page is being rendered, before anything is awaited.
+  const alt = (await getPhotoAlts(await getLocale()))['hero-istanbul'] ?? img('hero-istanbul').alt;
   return (
     <div className="absolute inset-0 overflow-hidden">
       <picture>
@@ -38,7 +42,7 @@ export function HeroImage() {
         <source media={desktopMedia} srcSet={desktopSrcSet} sizes="100vw" type="image/webp" />
         <img
           src={w1280}
-          alt={img('hero-istanbul').alt}
+          alt={alt}
           width={1280}
           height={512}
           fetchPriority="high"
